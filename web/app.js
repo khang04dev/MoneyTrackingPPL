@@ -18,6 +18,7 @@ const fields = transactionForm.elements;
 const preferencesKey = 'pocket-ledger:mode';
 const ledgerKey = (mode) => `pocket-ledger:entries:${mode}`;
 const modes = { sample: 'Sample ledger', personal: 'My ledger' };
+const iconSprite = new URL('./icons.svg', import.meta.url);
 
 function readStorage(key) {
   try {
@@ -43,7 +44,7 @@ function icon(name) {
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
   svg.classList.add('icon');
   svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', `./icons.svg#${name}`);
+  use.setAttribute('href', `${iconSprite}#${name}`);
   svg.append(use);
   return svg;
 }
@@ -245,7 +246,12 @@ function askQuestion(question) {
   const input = question.trim();
   if (!input) return;
   appendChatMessage('user', { text: input });
-  appendChatMessage('assistant', answerQuestion(input, transactions, period));
+  try {
+    appendChatMessage('assistant', answerQuestion(input, transactions, period));
+  } catch (error) {
+    console.error('Ledger chat failed to answer.', error);
+    appendChatMessage('assistant', { text: 'I couldn’t answer that question. Refresh the page and try again.' });
+  }
   questionInput.value = '';
   chatLog.scrollTop = chatLog.scrollHeight;
 }
