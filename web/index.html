@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track your income, expenses, and savings, and ask simple questions about your ledger.">
+  <meta name="theme-color" content="#1c1b30">
+  <title>Pocket Ledger</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">{"imports":{"antlr4":"./vendor/antlr4.mjs"}}</script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" data-icon="wallet"></span>
+        <span>Pocket Ledger</span>
+      </div>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="nav-link" href="#overview" data-view="overview" aria-current="page"><span data-icon="layout-grid"></span><span>Overview</span></a>
+        <a class="nav-link" href="#transactions" data-view="transactions"><span data-icon="list"></span><span>Transactions</span></a>
+        <a class="nav-link mobile-chat-link" href="#ledger-chat"><span data-icon="message-circle"></span><span>Chat</span></a>
+      </nav>
+      <div class="ledger-picker">
+        <label for="ledger-mode">Active ledger</label>
+        <div class="select-wrap ledger-select">
+          <select id="ledger-mode">
+            <option value="sample">Sample ledger</option>
+            <option value="personal">My ledger</option>
+          </select>
+          <span data-icon="chevron-down"></span>
+        </div>
+        <p><span data-icon="wallet"></span> Saved in this browser</p>
+      </div>
+    </aside>
+
+    <main id="main" class="workspace">
+      <header class="page-header">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p id="page-description">See what came in, what went out, and what you kept.</p>
+        </div>
+        <div class="page-actions">
+          <div class="select-wrap date-select">
+            <span data-icon="calendar-days"></span>
+            <select id="period" aria-label="Transaction period"></select>
+            <span data-icon="chevron-down"></span>
+          </div>
+          <button type="button" id="add-transaction" class="button primary"><span data-icon="plus"></span> Add transaction</button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="workspace-grid">
+        <div class="ledger-content">
+          <section class="metrics" id="metrics" aria-label="Period totals">
+            <article class="panel metric metric-income">
+              <span class="metric-icon" data-icon="arrow-down-left"></span>
+              <h2>Total income</h2>
+              <p id="income-total">$0.00</p>
+              <span class="metric-note" id="income-note">0 entries</span>
+            </article>
+            <article class="panel metric metric-spending">
+              <span class="metric-icon" data-icon="arrow-up-right"></span>
+              <h2>Total spending</h2>
+              <p id="spending-total">$0.00</p>
+              <span class="metric-note" id="spending-note">0 expenses</span>
+            </article>
+            <article class="panel metric metric-savings">
+              <span class="metric-icon" data-icon="piggy-bank"></span>
+              <h2>Net savings</h2>
+              <p id="savings-total">$0.00</p>
+              <span class="metric-note">Income minus expenses</span>
+            </article>
+          </section>
+
+          <section id="breakdown" class="panel breakdown" aria-labelledby="breakdown-heading">
+            <div class="panel-heading">
+              <h2 id="breakdown-heading">Spending by category</h2>
+              <p>How your expenses are distributed.</p>
+            </div>
+            <div id="breakdown-content" class="breakdown-content">
+              <div class="donut" id="donut" aria-hidden="true">
+                <div class="donut-center">
+                  <span>Total spent</span>
+                  <strong id="chart-total">$0.00</strong>
+                </div>
+              </div>
+              <ul id="legend" aria-label="Spending by category"></ul>
+            </div>
+            <p id="breakdown-empty" class="empty" hidden>No expenses in this period.</p>
+          </section>
+
+          <section class="panel transactions" aria-labelledby="transactions-heading">
+            <div class="panel-heading transaction-heading">
+              <div>
+                <h2 id="transactions-heading">Recent transactions</h2>
+                <p id="transactions-description">Your latest income and expenses.</p>
+              </div>
+              <a href="#transactions" class="button secondary" id="view-all">View all</a>
+              <label class="select-wrap type-select" id="filter-wrap" hidden>
+                <select id="transaction-type" aria-label="Transaction type">
+                  <option value="all">All types</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expenses</option>
+                </select>
+                <span data-icon="chevron-down"></span>
+              </label>
+            </div>
+            <table aria-labelledby="transactions-heading">
+              <thead><tr><th scope="col">Transaction</th><th scope="col">Category</th><th scope="col">Date</th><th scope="col">Amount</th></tr></thead>
+              <tbody id="transaction-rows"></tbody>
+            </table>
+            <p class="empty" id="transactions-empty" hidden>No transactions in this period.</p>
+          </section>
+        </div>
+
+        <section class="panel chat" id="ledger-chat" aria-labelledby="chat-heading">
+          <header class="chat-header">
+            <span class="assistant-mark" data-icon="message-circle"></span>
+            <div>
+              <h2 id="chat-heading">Ledger chat</h2>
+              <p>Answers from your transactions</p>
+            </div>
+          </header>
+          <div id="chat-log" class="chat-log" role="log" aria-label="Ledger chat messages" aria-live="polite">
+            <div class="chat-message assistant-message">
+              <p>Hi! Ask me how much you spent, what you saved, or which category you spent the most on.</p>
+            </div>
+          </div>
+          <div class="chat-compose">
+            <p class="prompt-label">Try asking</p>
+            <div class="prompts" id="chat-examples"></div>
+            <form id="chat-form" class="chat-form">
+              <input aria-label="Ask a money question" name="question" id="question" placeholder="Ask a money question…" maxlength="180" autocomplete="off" required>
+              <button type="submit" class="send button primary" aria-label="Send question"><span data-icon="send"></span></button>
+            </form>
+            <p class="chat-note" id="chat-note"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="transaction-dialog" aria-labelledby="dialog-title">
+    <form id="transaction-form">
+      <div class="dialog-header">
+        <div><h2 id="dialog-title">Add transaction</h2><p id="dialog-ledger"></p></div>
+        <button type="button" class="icon-button" id="close-dialog" aria-label="Close transaction form"><span data-icon="x"></span></button>
+      </div>
+      <div class="dialog-fields">
+        <div class="form-row">
+          <label>Type
+            <span class="select-wrap">
+              <select name="type" required><option value="expense">Expense</option><option value="income">Income</option></select>
+              <span data-icon="chevron-down"></span>
+            </span>
+          </label>
+          <label>Amount (USD)<input type="text" name="amount" inputmode="decimal" placeholder="0.00" maxlength="10" required></label>
+        </div>
+        <label>Description<input name="description" maxlength="80" placeholder="e.g. Groceries" required autofocus></label>
+        <div class="form-row">
+          <label>Category
+            <span class="select-wrap">
+              <select name="category" required></select>
+              <span data-icon="chevron-down"></span>
+            </span>
+          </label>
+          <label>Date<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
+        </div>
+        <p class="form-error" id="transaction-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button danger" id="delete-transaction" hidden>Delete</button>
+        <button type="button" class="button secondary" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="button primary">Save transaction</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

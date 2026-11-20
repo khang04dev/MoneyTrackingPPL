@@ -1,0 +1,298 @@
+[
+  {
+    "id": "sample-2025-11-01-1",
+    "date": "2025-11-01",
+    "description": "Paycheck",
+    "category": "Salary",
+    "type": "income",
+    "amountCents": 371845
+  },
+  {
+    "id": "sample-2025-11-02-2",
+    "date": "2025-11-02",
+    "description": "Monthly rent",
+    "category": "Housing",
+    "type": "expense",
+    "amountCents": 90000
+  },
+  {
+    "id": "sample-2025-11-07-3",
+    "date": "2025-11-07",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 9330
+  },
+  {
+    "id": "sample-2025-11-09-4",
+    "date": "2025-11-09",
+    "description": "Electricity bill",
+    "category": "Bills",
+    "type": "expense",
+    "amountCents": 10310
+  },
+  {
+    "id": "sample-2025-11-11-5",
+    "date": "2025-11-11",
+    "description": "Fuel",
+    "category": "Transport",
+    "type": "expense",
+    "amountCents": 4280
+  },
+  {
+    "id": "sample-2025-11-13-6",
+    "date": "2025-11-13",
+    "description": "Online order",
+    "category": "Shopping",
+    "type": "expense",
+    "amountCents": 21210
+  },
+  {
+    "id": "sample-2025-11-16-7",
+    "date": "2025-11-16",
+    "description": "Movie tickets",
+    "category": "Entertainment",
+    "type": "expense",
+    "amountCents": 1690
+  },
+  {
+    "id": "sample-2025-11-22-8",
+    "date": "2025-11-22",
+    "description": "Lunch delivery",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 3675
+  },
+  {
+    "id": "sample-2026-09-01-1",
+    "date": "2026-09-01",
+    "description": "Paycheck",
+    "category": "Salary",
+    "type": "income",
+    "amountCents": 395870
+  },
+  {
+    "id": "sample-2026-09-02-2",
+    "date": "2026-09-02",
+    "description": "Monthly rent",
+    "category": "Housing",
+    "type": "expense",
+    "amountCents": 90000
+  },
+  {
+    "id": "sample-2026-09-07-3",
+    "date": "2026-09-07",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 12600
+  },
+  {
+    "id": "sample-2026-09-09-4",
+    "date": "2026-09-09",
+    "description": "Electricity bill",
+    "category": "Bills",
+    "type": "expense",
+    "amountCents": 12115
+  },
+  {
+    "id": "sample-2026-09-11-5",
+    "date": "2026-09-11",
+    "description": "Fuel",
+    "category": "Transport",
+    "type": "expense",
+    "amountCents": 6335
+  },
+  {
+    "id": "sample-2026-09-13-6",
+    "date": "2026-09-13",
+    "description": "Online order",
+    "category": "Shopping",
+    "type": "expense",
+    "amountCents": 14640
+  },
+  {
+    "id": "sample-2026-09-16-7",
+    "date": "2026-09-16",
+    "description": "Movie tickets",
+    "category": "Entertainment",
+    "type": "expense",
+    "amountCents": 5500
+  },
+  {
+    "id": "sample-2026-09-22-8",
+    "date": "2026-09-22",
+    "description": "Lunch delivery",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 1040
+  },
+  {
+    "id": "sample-2026-10-01-1",
+    "date": "2026-10-01",
+    "description": "Paycheck",
+    "category": "Salary",
+    "type": "income",
+    "amountCents": 395500
+  },
+  {
+    "id": "sample-2026-10-02-2",
+    "date": "2026-10-02",
+    "description": "Monthly rent",
+    "category": "Housing",
+    "type": "expense",
+    "amountCents": 90000
+  },
+  {
+    "id": "sample-2026-10-07-3",
+    "date": "2026-10-07",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 16265
+  },
+  {
+    "id": "sample-2026-10-09-4",
+    "date": "2026-10-09",
+    "description": "Electricity bill",
+    "category": "Bills",
+    "type": "expense",
+    "amountCents": 9360
+  },
+  {
+    "id": "sample-2026-10-11-5",
+    "date": "2026-10-11",
+    "description": "Fuel",
+    "category": "Transport",
+    "type": "expense",
+    "amountCents": 5160
+  },
+  {
+    "id": "sample-2026-10-13-6",
+    "date": "2026-10-13",
+    "description": "Online order",
+    "category": "Shopping",
+    "type": "expense",
+    "amountCents": 13845
+  },
+  {
+    "id": "sample-2026-10-16-7",
+    "date": "2026-10-16",
+    "description": "Movie tickets",
+    "category": "Entertainment",
+    "type": "expense",
+    "amountCents": 4875
+  },
+  {
+    "id": "sample-2026-10-22-8",
+    "date": "2026-10-22",
+    "description": "Lunch delivery",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 2070
+  },
+  {
+    "id": "sample-2026-11-01-1",
+    "date": "2026-11-01",
+    "description": "Paycheck",
+    "category": "Salary",
+    "type": "income",
+    "amountCents": 396010
+  },
+  {
+    "id": "sample-2026-11-02-2",
+    "date": "2026-11-02",
+    "description": "Monthly rent",
+    "category": "Housing",
+    "type": "expense",
+    "amountCents": 90000
+  },
+  {
+    "id": "sample-2026-11-07-3",
+    "date": "2026-11-07",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 17055
+  },
+  {
+    "id": "sample-2026-11-09-4",
+    "date": "2026-11-09",
+    "description": "Electricity bill",
+    "category": "Bills",
+    "type": "expense",
+    "amountCents": 8170
+  },
+  {
+    "id": "sample-2026-11-11-5",
+    "date": "2026-11-11",
+    "description": "Fuel",
+    "category": "Transport",
+    "type": "expense",
+    "amountCents": 6735
+  },
+  {
+    "id": "sample-2026-11-13-6",
+    "date": "2026-11-13",
+    "description": "Online order",
+    "category": "Shopping",
+    "type": "expense",
+    "amountCents": 16650
+  },
+  {
+    "id": "sample-2026-11-13-7",
+    "date": "2026-11-13",
+    "description": "Takeout dinner",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 1435
+  },
+  {
+    "id": "sample-2026-11-14-8",
+    "date": "2026-11-14",
+    "description": "Internet bill",
+    "category": "Bills",
+    "type": "expense",
+    "amountCents": 6285
+  },
+  {
+    "id": "sample-2026-11-16-9",
+    "date": "2026-11-16",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 4175
+  },
+  {
+    "id": "sample-2026-11-16-10",
+    "date": "2026-11-16",
+    "description": "Freelance work",
+    "category": "Freelance",
+    "type": "income",
+    "amountCents": 29140
+  },
+  {
+    "id": "sample-2026-11-17-11",
+    "date": "2026-11-17",
+    "description": "Rideshare",
+    "category": "Transport",
+    "type": "expense",
+    "amountCents": 835
+  },
+  {
+    "id": "sample-2026-11-18-12",
+    "date": "2026-11-18",
+    "description": "Lunch delivery",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 3795
+  },
+  {
+    "id": "sample-2026-11-19-13",
+    "date": "2026-11-19",
+    "description": "Groceries",
+    "category": "Food & drink",
+    "type": "expense",
+    "amountCents": 11060
+  }
+]
