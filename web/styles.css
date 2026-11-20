@@ -109,8 +109,8 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .transactions td:first-child { padding-left: 16px; }
 .transactions th:last-child, .transactions td:last-child { padding-right: 20px; text-align: right; }
 .transactions td:nth-child(2), .transactions td:nth-child(3) { color: var(--muted); }
-.transaction-link { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); font-size: inherit; font-weight: 630; }
-.transaction-link:hover { color: var(--brand-dark); }
+.transaction-label { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); font-size: inherit; font-weight: 630; }
+button.transaction-label:hover { color: var(--brand-dark); }
 .row-icon { width: 29px; height: 29px; border-radius: 8px; background: #f0edf9; color: #5f50bc; }
 .row-icon.income { background: #e7f5ee; color: #13715a; }
 .row-icon .icon { width: 15px; height: 15px; }
@@ -127,6 +127,7 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .assistant-message { align-self: flex-start; background: #f2f0fa; border-top-left-radius: 4px; color: #3b3956; }
 .user-message { align-self: flex-end; background: #5a4bdb; border-bottom-right-radius: 4px; color: #fff; }
 .message-detail { margin-top: 7px; color: #5a5870; font-size: .82rem; }
+.match-button { min-height: 34px; margin-top: 10px; padding: 5px 9px; border-color: #ddd6f4; white-space: normal; text-align: left; }
 .chat-compose { padding: 0 15px 14px; }
 .prompt-label { color: #66637d; font-size: .85rem; font-weight: 640; margin: 0 0 8px 1px; }
 .prompts { display: grid; justify-items: start; gap: 6px; margin-bottom: 13px; }
@@ -145,6 +146,10 @@ dialog::backdrop { background: #1e1b3b70; }
 .dialog-header { display: flex; justify-content: space-between; gap: 10px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
 .dialog-header h2 { font-size: 1.2rem; letter-spacing: -.025em; }
 .dialog-header p { margin-top: 3px; font-size: .875rem; color: var(--muted); }
+#matches-dialog { width: min(calc(100% - 28px), 645px); }
+#matches-dialog .dialog-header { position: sticky; top: 0; background: #fff; }
+#matches-table .match-group th { padding: 9px 16px; color: var(--ink); background: #f3f0fd; text-align: left; }
+#matches-table .match-empty { padding: 13px 16px; color: var(--muted); text-align: left; }
 .icon-button { width: 35px; height: 35px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #f5f3fa; color: var(--ink); }
 .icon-button:hover { background: #ebe7f8; }
 .dialog-fields { display: grid; gap: 15px; padding: 19px 22px; }

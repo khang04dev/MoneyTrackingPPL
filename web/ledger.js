@@ -34,6 +34,11 @@ export const dateKey = (year, month, day) => `${monthKey(year, month)}-${pad(day
 export const localDateKey = (date = new Date()) =>
   dateKey(date.getFullYear(), date.getMonth() + 1, date.getDate());
 
+export function previousMonthKey(isoMonth) {
+  const [year, month] = isoMonth.split('-').map(Number);
+  return month === 1 ? monthKey(year - 1, 12) : monthKey(year, month - 1);
+}
+
 export function validDate(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso.startsWith('0000-')) return false;
   const date = utcDate(iso);

@@ -128,7 +128,7 @@
           </header>
           <div id="chat-log" class="chat-log" role="log" aria-label="Ledger chat messages" aria-live="polite">
             <div class="chat-message assistant-message">
-              <p>Hi! Ask me how much you spent, what you saved, or which category you spent the most on.</p>
+              <p>Hi! Ask about spending, savings, or how two months compare.</p>
             </div>
           </div>
           <div class="chat-compose">
@@ -144,6 +144,20 @@
       </div>
     </main>
   </div>
+
+  <dialog id="matches-dialog" aria-labelledby="matches-title" aria-describedby="matches-count">
+    <div class="dialog-header">
+      <div><h2 id="matches-title">Matching transactions</h2><p id="matches-count"></p></div>
+      <form method="dialog">
+        <button class="icon-button" aria-label="Close matching transactions" autofocus><span data-icon="x"></span></button>
+      </form>
+    </div>
+    <div class="transactions">
+      <table id="matches-table" aria-labelledby="matches-title">
+        <thead><tr><th scope="col">Transaction</th><th scope="col">Category</th><th scope="col">Date</th><th scope="col">Amount</th></tr></thead>
+      </table>
+    </div>
+  </dialog>
 
   <dialog id="transaction-dialog" aria-labelledby="dialog-title">
     <form id="transaction-form">

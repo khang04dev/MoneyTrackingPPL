@@ -48,6 +48,52 @@ test('numeric dates and months accept single-digit components', () => {
   assert.match(ask('Spending on 2026-2-29').text, /isn’t on the calendar/);
 });
 
+test('matching transactions are exactly the entries used for each answer', () => {
+  const date = '2026-11-13';
+  const day = ask(`How much did I spend on ${date}?`).matches[0].entries;
+  assert.deepEqual(day, sample.filter((entry) => entry.date === date && entry.type === 'expense'));
+  assert.equal(day.reduce((sum, entry) => sum + entry.amountCents, 0), 18085);
+
+  const november = sample.filter((entry) => entry.date.startsWith('2026-11'));
+  const expenses = november.filter((entry) => entry.type === 'expense');
+  assert.deepEqual(ask('How much did I spend on food?').matches[0].entries,
+    expenses.filter((entry) => entry.category === 'Food & drink'));
+  assert.deepEqual(ask('How much did I save?').matches[0].entries, november);
+  assert.deepEqual(ask('What did I spend the most on?').matches[0].entries, expenses);
+  assert.deepEqual(ask('How much did I spend on 2026-11-22?').matches[0].entries, []);
+});
+
+test('monthly comparisons include both expense totals and their matching entries', () => {
+  const relative = ask('Did I spend more this month than last month?');
+  assert.equal(relative.text, 'You spent $246.20 more in November 2026 than in October 2026.');
+  assert.equal(relative.detail, 'November 2026: $1,661.95 · October 2026: $1,415.75');
+  assert.deepEqual(relative, ask('Compare 2026-11 and 2026-10'));
+  assert.deepEqual(relative, ask('Compare spending in November 2026 to October 2026'));
+  for (const [index, month] of ['2026-11', '2026-10'].entries()) {
+    assert.deepEqual(relative.matches[index].entries,
+      sample.filter((entry) => entry.type === 'expense' && entry.date.startsWith(month)));
+  }
+  assert.equal(ask('Spending in October vs. November').text,
+    'You spent $246.20 less in October 2026 than in November 2026.');
+  assert.deepEqual(parseQuestion('Compare this month to last month', '', new Date(2027, 0, 1)).months,
+    ['2027-01', '2026-12']);
+});
+
+test('monthly comparisons handle ties, empty activity, and invalid periods', () => {
+  const tied = [
+    { date: '2026-11-05', type: 'expense', category: 'Bills', amountCents: 1500 },
+    { date: '2026-10-05', type: 'expense', category: 'Bills', amountCents: 1500 },
+  ];
+  assert.match(ask('Compare November vs October', '2026-11', tied).text, /spent the same amount/);
+  const empty = ask('Compare October 2026 to January 2026');
+  assert.match(empty.detail, /January 2026: \$0\.00 \(no expenses recorded\)/);
+  assert.deepEqual(empty.matches[1].entries, []);
+  assert.match(ask('Compare January 2026 to February 2026').text, /No expenses were recorded/);
+  assert.match(ask('Compare yesterday to October').text, /Choose two calendar months/);
+  assert.match(ask('Compare 2026-13 to October').text, /Choose two calendar months/);
+  assert.match(ask('Compare November to November 2026').text, /Choose two different months/);
+});
+
 test('savings and category ranking use the dashboard’s default period', () => {
   assert.equal(ask('How much did I save?').text, 'Your net savings in November 2026 were $2,589.55.');
   assert.equal(ask('What did I spend the most on?').text,

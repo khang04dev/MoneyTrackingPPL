@@ -1,7 +1,7 @@
 import { answerQuestion } from './chat.js';
 import {
   amountInCents, categoryInfo, displayDate, displayMonth, expenseCategories, incomeCategories,
-  localDateKey, money, summarize, validDate,
+  localDateKey, money, previousMonthKey, summarize, validDate,
 } from './ledger.js';
 import sampleTransactions from './sample-transactions.json' with { type: 'json' };
 
@@ -11,6 +11,7 @@ const modeSelect = $('ledger-mode');
 const typeSelect = $('transaction-type');
 const chatLog = $('chat-log');
 const questionInput = $('question');
+const matchesDialog = $('matches-dialog');
 const transactionDialog = $('transaction-dialog');
 const transactionForm = $('transaction-form');
 const fields = transactionForm.elements;
@@ -114,12 +115,37 @@ function renderOverview() {
   $('donut').style.background = `conic-gradient(${stops.join(', ')})`;
 }
 
+function latestFirst(entries) {
+  return [...entries].reverse().sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function transactionRow(entry, { editable = false, shortDate = false } = {}) {
+  const row = node('tr');
+  const nameCell = node('td');
+  const name = node(editable ? 'button' : 'span', 'transaction-label');
+  if (editable) {
+    name.type = 'button';
+    name.title = `Edit ${entry.description}`;
+    name.dataset.entryId = entry.id;
+  }
+  const mark = node('span', `row-icon ${entry.type}`);
+  mark.append(icon(categoryInfo(entry.category).icon));
+  const label = node('span', '', entry.description);
+  label.append(node('span', 'mobile-category', entry.category));
+  name.append(mark, label);
+  nameCell.append(name);
+  const amount = `${entry.type === 'income' ? '+' : '−'}${money(entry.amountCents)}`;
+  row.append(nameCell, node('td', '', entry.category), node('td', '', displayDate(entry.date, shortDate)),
+    node('td', `transaction-amount ${entry.type}`, amount));
+  return row;
+}
+
 function renderTransactions() {
   const overview = view === 'overview';
   const type = overview ? 'all' : typeSelect.value;
-  const rows = [...transactions].reverse().filter(
+  const rows = latestFirst(transactions.filter(
     (entry) => entry.date.startsWith(period) && (type === 'all' || type === entry.type),
-  ).sort((a, b) => b.date.localeCompare(a.date));
+  ));
   $('transactions-description').textContent = overview ? 'Your latest income and expenses.' :
     countLabel(rows.length, 'matching transaction', 'matching transactions');
   $('transactions-empty').textContent = type === 'all' ? 'No transactions in this period.' :
@@ -127,30 +153,46 @@ function renderTransactions() {
   $('transactions-empty').hidden = !!rows.length;
   const body = $('transaction-rows');
   body.replaceChildren();
-  for (const entry of overview ? rows.slice(0, 5) : rows) {
-    const row = node('tr');
-    const nameCell = node('td');
-    const edit = node('button', 'transaction-link');
-    edit.type = 'button';
-    edit.title = `Edit ${entry.description}`;
-    edit.dataset.entryId = entry.id;
-    const mark = node('span', `row-icon ${entry.type}`);
-    mark.append(icon(categoryInfo(entry.category).icon));
-    const label = node('span', '', entry.description);
-    label.append(node('span', 'mobile-category', entry.category));
-    edit.append(mark, label);
-    nameCell.append(edit);
-    const amount = `${entry.type === 'income' ? '+' : '−'}${money(entry.amountCents)}`;
-    row.append(nameCell, node('td', '', entry.category), node('td', '', displayDate(entry.date, !!period)),
-      node('td', `transaction-amount ${entry.type}`, amount));
-    body.append(row);
+  const visibleRows = overview ? rows.slice(0, 5) : rows;
+  for (const entry of visibleRows) {
+    body.append(transactionRow(entry, { editable: true, shortDate: !!period }));
   }
+}
+
+function showMatches(groups) {
+  const table = $('matches-table');
+  for (const body of [...table.tBodies]) body.remove();
+  let entryCount = 0;
+  for (const { label, entries } of groups) {
+    entryCount += entries.length;
+    const body = table.createTBody();
+    const heading = node('th', '', label);
+    heading.scope = 'rowgroup';
+    heading.colSpan = 4;
+    const headingRow = node('tr', 'match-group');
+    headingRow.append(heading);
+    body.append(headingRow);
+    if (!entries.length) {
+      const blank = node('td', 'match-empty', 'No expenses recorded.');
+      blank.colSpan = 4;
+      body.insertRow().append(blank);
+    }
+    for (const entry of latestFirst(entries)) body.append(transactionRow(entry));
+  }
+  $('matches-count').textContent = countLabel(entryCount, 'transaction used in this answer', 'transactions used in this answer');
+  matchesDialog.showModal();
 }
 
 function renderChatContext() {
   const expense = [...transactions].reverse().find((entry) => entry.type === 'expense' && entry.date.startsWith(period));
   const dailyPrompt = expense ? `How much did I spend on ${displayDate(expense.date, true)}?` : 'How much did I spend today?';
-  const buttons = [dailyPrompt, 'How much did I save?', 'What did I spend the most on?'].map((prompt) => {
+  const month = period || localDateKey().slice(0, 7);
+  const previousMonth = previousMonthKey(month);
+  const prompts = [dailyPrompt, 'How much did I save?', 'What did I spend the most on?'];
+  if (validDate(`${previousMonth}-01`)) {
+    prompts.push(`Compare ${displayMonth(month)} to ${displayMonth(previousMonth)}`);
+  }
+  const buttons = prompts.map((prompt) => {
     const button = node('button', 'prompt', prompt);
     button.type = 'button';
     button.dataset.question = expense && prompt === dailyPrompt ? `How much did I spend on ${expense.date}?` : prompt;
@@ -185,26 +227,34 @@ function updateView() {
   render();
 }
 
-function appendChatMessage(kind, text, detail) {
+function appendChatMessage(kind, { text, detail, matches }) {
   const message = node('div', `chat-message ${kind}-message`);
   message.append(node('p', '', text));
   if (detail) message.append(node('p', 'message-detail', detail));
+  if (matches?.some(({ entries }) => entries.length)) {
+    const button = node('button', 'button secondary match-button', 'View matching transactions');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => showMatches(matches));
+    message.append(button);
+  }
   chatLog.append(message);
 }
 
 function askQuestion(question) {
   const input = question.trim();
   if (!input) return;
-  appendChatMessage('user', input);
-  const result = answerQuestion(input, transactions, period);
-  appendChatMessage('assistant', result.text, result.detail);
+  appendChatMessage('user', { text: input });
+  appendChatMessage('assistant', answerQuestion(input, transactions, period));
   questionInput.value = '';
   chatLog.scrollTop = chatLog.scrollHeight;
 }
 
 function resetChat() {
   chatLog.replaceChildren();
-  appendChatMessage('assistant', `You’re using ${mode === 'personal' ? 'your personal ledger' : 'the sample ledger'}. Ask about spending, savings, or your biggest expense category.`);
+  appendChatMessage('assistant', {
+    text: `You’re using ${mode === 'personal' ? 'your personal ledger' : 'the sample ledger'}. Ask about spending, savings, or how two months compare.`,
+  });
   questionInput.value = '';
 }
 

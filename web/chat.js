@@ -1,7 +1,9 @@
 import antlr4 from 'antlr4';
 import MoneyChatLexer from './generated/MoneyChatLexer.js';
 import MoneyChatParser from './generated/MoneyChatParser.js';
-import { dateKey, displayDate, displayMonth, localDateKey, money, monthKey, summarize, validDate } from './ledger.js';
+import {
+  dateKey, displayDate, displayMonth, localDateKey, money, monthKey, previousMonthKey, summarize, validDate,
+} from './ledger.js';
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const categoryAliases = new Map([
@@ -29,7 +31,7 @@ function readPeriod(context, selectedMonth, today) {
         return date.toISOString().slice(0, 10);
       }
       case 'thismonth': return monthKey(year, month);
-      case 'lastmonth': return month === 1 ? monthKey(year - 1, 12) : monthKey(year, month - 1);
+      case 'lastmonth': return previousMonthKey(current.slice(0, 7));
       case 'thisyear': return String(year);
       case 'lastyear': return String(year - 1);
     }
@@ -66,6 +68,16 @@ export function parseQuestion(input, selectedMonth = '', today = new Date()) {
   const tree = parser.question();
   if (invalid) return { error: 'I couldn’t read that question. Try one of the examples below, or use a full date such as 2026-11-13.' };
 
+  const comparison = tree.comparison();
+  if (comparison) {
+    const months = comparison.period().map((context) => readPeriod(context, selectedMonth, today));
+    if (months.some((month) => month.length !== 7 || !validDate(`${month}-01`))) {
+      return { error: 'Choose two calendar months to compare, such as November 2026 and October 2026.' };
+    }
+    if (months[0] === months[1]) return { error: 'Choose two different months to compare.' };
+    return { intent: 'comparison', months };
+  }
+
   const spending = tree.spending();
   const savings = tree.savings();
   const query = spending ?? savings ?? tree.topSpending();
@@ -95,18 +107,51 @@ function joinedCategories(names) {
   return new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(names);
 }
 
+function compareSpending(months, transactions) {
+  const matches = months.map((month) => ({
+    label: displayMonth(month),
+    entries: transactions.filter((entry) => entry.type === 'expense' && entry.date.startsWith(month)),
+  }));
+  const [first, second] = matches;
+  const totals = matches.map(({ entries }) => entries.reduce((sum, entry) => sum + entry.amountCents, 0));
+  const difference = totals[0] - totals[1];
+  if (!first.entries.length && !second.entries.length) {
+    return { text: `No expenses were recorded in ${first.label} or ${second.label}.` };
+  }
+  const detail = matches.map(({ label, entries }, index) =>
+    `${label}: ${money(totals[index])}${entries.length ? '' : ' (no expenses recorded)'}`).join(' · ');
+  const direction = difference > 0 ? 'more' : 'less';
+  return {
+    text: difference
+      ? `You spent ${money(Math.abs(difference))} ${direction} in ${first.label} than in ${second.label}.`
+      : `You spent the same amount in ${first.label} and ${second.label}.`,
+    detail,
+    matches,
+  };
+}
+
 export function answerQuestion(input, transactions, selectedMonth = '', today = new Date()) {
   const query = parseQuestion(input, selectedMonth, today);
   if (query.error) return { text: query.error };
+  if (query.intent === 'comparison') return compareSpending(query.months, transactions);
+
   const period = describePeriod(query.prefix);
-  const summary = summarize(transactions, query.prefix);
-  if (query.intent === 'savings') {
+  const savings = query.intent === 'savings';
+  const entries = transactions.filter((entry) =>
+    entry.date.startsWith(query.prefix) &&
+    (savings || entry.type === 'expense') &&
+    (!query.category || entry.category === query.category),
+  );
+  const summary = summarize(entries);
+  const matches = [{ label: `${savings ? 'Income and expenses' : 'Expenses'} ${period}`, entries }];
+  if (savings) {
     if (!summary.incomeCount && !summary.expenseCount) {
       return { text: `There are no transactions ${period}. Your recorded net savings are ${money(0)}.` };
     }
     return {
       text: `Your net savings ${period} were ${money(summary.savings)}.`,
       detail: `${money(summary.income)} income minus ${money(summary.spending)} in expenses.`,
+      matches,
     };
   }
   if (query.intent === 'topSpending') {
@@ -119,19 +164,19 @@ export function answerQuestion(input, transactions, selectedMonth = '', today = 
     return names.length === 1 ? {
       text: `${label} was your highest spending category ${period} at ${money(top.amount)}.`,
       detail: `That’s ${share} of your total spending for the period.`,
+      matches,
     } : {
       text: `${label} tied for highest spending ${period} at ${money(top.amount)} each.`,
       detail: `Each accounted for ${share} of your total spending for the period.`,
+      matches,
     };
   }
 
-  const amounts = query.category
-    ? summary.byCategory.get(query.category) ?? { amount: 0, count: 0 }
-    : { amount: summary.spending, count: summary.expenseCount };
   const categoryName = query.category ? ` on ${query.category.toLowerCase()}` : '';
   return {
-    text: `You spent ${money(amounts.amount)}${categoryName} ${period}.`,
-    detail: amounts.count ? `From ${amounts.count} expense ${amounts.count === 1 ? 'entry' : 'entries'}.` :
+    text: `You spent ${money(summary.spending)}${categoryName} ${period}.`,
+    detail: entries.length ? `From ${entries.length} expense ${entries.length === 1 ? 'entry' : 'entries'}.` :
       `There are no matching expenses for that period.`,
+    matches,
   };
 }

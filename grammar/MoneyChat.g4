@@ -1,7 +1,7 @@
 grammar MoneyChat;
 
 question
-  : (spending | savings | topSpending) punctuation? EOF
+  : (spending | savings | topSpending | comparison) punctuation? EOF
   ;
 
 spending
@@ -25,6 +25,14 @@ topSpending
     (period ('on' | 'for')? | ('on' | 'for')? period)?
   ;
 
+comparison
+  : 'compare' ('my'? spendNoun)? period ('to' | 'with' | 'and' | versus) period
+  | ('did' | 'how' 'much' ('more' | 'less')? 'did') 'i' 'spend' ('more' | 'less')?
+    period ('than' | 'compared' 'to') period
+  | spendNoun period versus period
+  ;
+
+versus : 'versus' | 'vs' '.'? ;
 spendVerb : 'spend' | 'spent' | 'spending' ;
 spendNoun : 'spend' | 'spending' | 'expenses' ;
 ranking : 'highest' | 'top' | 'biggest' ;
