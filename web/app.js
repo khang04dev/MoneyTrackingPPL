@@ -1,4 +1,3 @@
-import { answerQuestion } from './chat.js';
 import {
   amountInCents, categoryInfo, displayDate, displayMonth, expenseCategories, incomeCategories,
   localDateKey, money, previousMonthKey, summarize, validDate,
@@ -228,9 +227,8 @@ function updateView() {
   render();
 }
 
-function appendChatMessage(kind, { text, detail, matches }) {
-  const message = node('div', `chat-message ${kind}-message`);
-  message.append(node('p', '', text));
+function renderChatMessage(message, { text, detail, matches }) {
+  message.replaceChildren(node('p', '', text));
   if (detail) message.append(node('p', 'message-detail', detail));
   if (matches?.some(({ entries }) => entries.length)) {
     const button = node('button', 'button secondary match-button', 'View matching transactions');
@@ -239,21 +237,41 @@ function appendChatMessage(kind, { text, detail, matches }) {
     button.addEventListener('click', () => showMatches(matches));
     message.append(button);
   }
-  chatLog.append(message);
 }
 
-function askQuestion(question) {
+function appendChatMessage(kind, answer) {
+  const message = node('div', `chat-message ${kind}-message`);
+  renderChatMessage(message, answer);
+  chatLog.append(message);
+  return message;
+}
+
+async function askQuestion(question) {
   const input = question.trim();
   if (!input) return;
+
+  const entries = transactions;
+  const selectedMonth = period;
+  const askedAt = new Date();
   appendChatMessage('user', { text: input });
-  try {
-    appendChatMessage('assistant', answerQuestion(input, transactions, period));
-  } catch (error) {
-    console.error('Ledger chat failed to answer.', error);
-    appendChatMessage('assistant', { text: 'I couldn’t answer that question. Refresh the page and try again.' });
-  }
+  const reply = appendChatMessage('assistant', { text: 'Checking your transactions…' });
   questionInput.value = '';
   chatLog.scrollTop = chatLog.scrollHeight;
+
+  let answer;
+  try {
+    const { answerQuestion } = await import('./chat.js');
+    answer = answerQuestion(input, entries, selectedMonth, askedAt);
+  } catch (error) {
+    console.error('Ledger chat failed to answer.', error);
+    answer = { text: 'I couldn’t answer that question. Refresh the page and try again.' };
+  }
+
+  // A ledger switch clears the chat, including any answers that are still loading.
+  if (reply.isConnected) {
+    renderChatMessage(reply, answer);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
 }
 
 function resetChat() {

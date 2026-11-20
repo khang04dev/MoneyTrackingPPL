@@ -15,7 +15,7 @@ const categoryAliases = new Map([
   ['entertainment', 'Entertainment'], ['health', 'Health'], ['healthcare', 'Health'], ['other', 'Other'],
 ]);
 
-function readPeriod(context, selectedMonth, today) {
+function readPeriod(context, selectedMonth, today, yearHint) {
   if (!context) return selectedMonth;
   const current = localDateKey(today);
   const year = today.getFullYear();
@@ -40,7 +40,7 @@ function readPeriod(context, selectedMonth, today) {
   const named = context.namedDate();
   if (named) {
     const namedMonth = months.indexOf(named.MONTH().getText().slice(0, 3).toLowerCase()) + 1;
-    const namedYear = Number(named.YEAR()?.getText() ?? (selectedMonth.slice(0, 4) || year));
+    const namedYear = Number(named.YEAR()?.getText() ?? yearHint ?? (selectedMonth.slice(0, 4) || year));
     const namedDay = named.DAY()?.getText();
     return namedDay ? dateKey(namedYear, namedMonth, Number(namedDay)) : monthKey(namedYear, namedMonth);
   }
@@ -70,7 +70,11 @@ export function parseQuestion(input, selectedMonth = '', today = new Date()) {
 
   const comparison = tree.comparison();
   if (comparison) {
-    const months = comparison.period().map((context) => readPeriod(context, selectedMonth, today));
+    const periods = comparison.period();
+    const yearHint = periods.map((context) =>
+      context.namedDate()?.YEAR()?.getText() ?? context.ISO_MONTH()?.getText().slice(0, 4),
+    ).find(Boolean);
+    const months = periods.map((context) => readPeriod(context, selectedMonth, today, yearHint));
     if (months.some((month) => month.length !== 7 || !validDate(`${month}-01`))) {
       return { error: 'Choose two calendar months to compare, such as November 2026 and October 2026.' };
     }

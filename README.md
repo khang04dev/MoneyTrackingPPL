@@ -57,7 +57,7 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 
 Questions without a period use the dashboard selection. A month or named date without a year uses the selected month’s year, or the current year if **All dates** is selected. The chat accepts year-first dates such as `2026-11-9` and `2026-11-09`, months such as `2026-9` and `2026-09`, and phrases such as **today**, **yesterday**, **this month**, **last year**, and **all time**.
 
-You can also ask “Did I spend more this month than last month?” The chat compares recorded calendar-month totals, so the current month’s total reflects entries so far. Select **View matching transactions** under an answer to inspect the entries it used.
+You can also ask “Did I spend more this month than last month?” The chat compares recorded calendar-month totals, so the current month’s total reflects entries so far. A comparison such as “Compare October and November 2025” applies the stated year to both named months. Select **View matching transactions** under an answer to inspect the entries it used.
 
 ## Sample data
 

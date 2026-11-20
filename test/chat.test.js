@@ -94,6 +94,17 @@ test('monthly comparisons handle ties, empty activity, and invalid periods', () 
   assert.match(ask('Compare November to November 2026').text, /Choose two different months/);
 });
 
+test('monthly comparisons use an explicit year for a month with no year', () => {
+  assert.deepEqual(parseQuestion('Compare October and November 2025', '2026-11', today).months,
+    ['2025-10', '2025-11']);
+  assert.deepEqual(parseQuestion('Compare 2025-11 to October', '2026-11', today).months,
+    ['2025-11', '2025-10']);
+  assert.deepEqual(parseQuestion('Compare November 2025 to October 2026', '2026-11', today).months,
+    ['2025-11', '2026-10']);
+  assert.deepEqual(parseQuestion('Compare this month to November 2025', '2026-11', today).months,
+    ['2026-11', '2025-11']);
+});
+
 test('savings and category ranking use the dashboard’s default period', () => {
   assert.equal(ask('How much did I save?').text, 'Your net savings in November 2026 were $2,589.55.');
   assert.equal(ask('What did I spend the most on?').text,
