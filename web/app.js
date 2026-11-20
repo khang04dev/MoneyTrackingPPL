@@ -2,7 +2,7 @@ import {
   amountInCents, categoryInfo, displayDate, displayMonth, expenseCategories, incomeCategories,
   localDateKey, money, previousMonthKey, summarize, validDate,
 } from './ledger.js';
-import sampleTransactions from './sample-transactions.json' with { type: 'json' };
+import { expandSampleLedger } from './sample-ledger.js';
 
 const $ = (id) => document.getElementById(id);
 const periodSelect = $('period');
@@ -15,7 +15,8 @@ const transactionDialog = $('transaction-dialog');
 const transactionForm = $('transaction-form');
 const fields = transactionForm.elements;
 const preferencesKey = 'pocket-ledger:mode';
-const ledgerKey = (mode) => `pocket-ledger:entries:${mode}`;
+const legacySampleKey = 'pocket-ledger:entries:sample';
+const ledgerKey = (mode) => `pocket-ledger:entries:${mode === 'sample' ? 'sample-v2' : mode}`;
 const modes = { sample: 'Sample ledger', personal: 'My ledger' };
 const iconSprite = new URL('./icons.svg', import.meta.url);
 
@@ -28,7 +29,9 @@ function readStorage(key) {
 }
 
 function readTransactions(mode) {
-  return readStorage(ledgerKey(mode)) ?? (mode === 'sample' ? sampleTransactions : []);
+  const saved = readStorage(ledgerKey(mode));
+  if (Array.isArray(saved)) return saved;
+  return mode === 'sample' ? expandSampleLedger(readStorage(legacySampleKey)) : [];
 }
 
 let mode = readStorage(preferencesKey) === 'personal' ? 'personal' : 'sample';
@@ -392,7 +395,7 @@ modeSelect.addEventListener('change', () => {
 });
 window.addEventListener('hashchange', updateView);
 window.addEventListener('storage', (event) => {
-  if (event.key === ledgerKey(mode) || event.key === null) {
+  if (event.key === ledgerKey(mode) || event.key === null || (mode === 'sample' && event.key === legacySampleKey)) {
     transactions = readTransactions(mode);
     syncPeriods();
     render();

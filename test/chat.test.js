@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { answerQuestion, parseQuestion } from '../web/chat.js';
 import { amountInCents, summarize } from '../web/ledger.js';
+import { expandSampleLedger } from '../web/sample-ledger.js';
 import sample from '../web/sample-transactions.json' with { type: 'json' };
 
 const today = new Date(2026, 10, 20, 12);
@@ -85,10 +86,10 @@ test('monthly comparisons handle ties, empty activity, and invalid periods', () 
     { date: '2026-10-05', type: 'expense', category: 'Bills', amountCents: 1500 },
   ];
   assert.match(ask('Compare November vs October', '2026-11', tied).text, /spent the same amount/);
-  const empty = ask('Compare October 2026 to January 2026');
-  assert.match(empty.detail, /January 2026: \$0\.00 \(no expenses recorded\)/);
+  const empty = ask('Compare October 2026 to January 2024');
+  assert.match(empty.detail, /January 2024: \$0\.00 \(no expenses recorded\)/);
   assert.deepEqual(empty.matches[1].entries, []);
-  assert.match(ask('Compare January 2026 to February 2026').text, /No expenses were recorded/);
+  assert.match(ask('Compare January 2024 to February 2024').text, /No expenses were recorded/);
   assert.match(ask('Compare yesterday to October').text, /Choose two calendar months/);
   assert.match(ask('Compare 2026-13 to October').text, /Choose two calendar months/);
   assert.match(ask('Compare November to November 2026').text, /Choose two different months/);
@@ -145,4 +146,26 @@ test('the ledger accumulates exact cents', () => {
   ], '2026-11');
   assert.equal(result.savings, 0);
   assert.deepEqual(result.ranked, [['Bills', { amount: 30, count: 2 }]]);
+});
+
+test('expanded sample data covers every 2026 month through November', () => {
+  assert.equal(expandSampleLedger(null).length, 149);
+  assert.equal(new Set(sample.map(({ id }) => id)).size, sample.length);
+  for (let month = 1; month <= 11; month += 1) {
+    const prefix = `2026-${String(month).padStart(2, '0')}`;
+    const totals = summarize(sample, prefix);
+    assert.ok(totals.income > 0 && totals.spending > 0, prefix);
+  }
+});
+
+test('sample expansion preserves saved edits and does not restore deleted original entries', () => {
+  const [edited, deleted] = sample.filter(({ id }) => !id.startsWith('sample-v2-'));
+  const custom = { ...edited, id: 'a-custom-entry', description: 'Custom transaction' };
+  const saved = [{ ...edited, amountCents: 1234 }, custom];
+  const result = expandSampleLedger(saved);
+  assert.equal(result.length, 114);
+  assert.equal(result.find(({ id }) => id === edited.id).amountCents, 1234);
+  assert.ok(result.includes(custom));
+  assert.ok(!result.some(({ id }) => id === deleted.id));
+  assert.deepEqual(expandSampleLedger(result), result);
 });

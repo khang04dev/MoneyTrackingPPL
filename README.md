@@ -1,6 +1,6 @@
 # Pocket Ledger
 
-Pocket Ledger is a personal money tracker with a rule-based chat. It starts with 37 fictional transactions. Switch the **Active ledger** to **My ledger** to start recording your own.
+Pocket Ledger is a personal money tracker with a rule-based chat. It starts with 149 fictional transactions. Switch the **Active ledger** to **My ledger** to start recording your own.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 | Compare monthly spending | Show the recorded expense totals for two calendar months and how much higher or lower the first total was. |
 | Inspect matching transactions | Open the entries used for a chat answer. A comparison lists the expense entries separately for each month. |
 | Handle unsupported questions | Show an example when the grammar cannot read a question. Explain when a date is invalid or the period has no matching entries. |
-| Start with sample data | Load 37 fictional entries in a dedicated sample ledger. Personal entries use a separate ledger and stay in the browser that recorded them. |
+| Start with sample data | Load 149 fictional entries in a dedicated sample ledger. Personal entries use a separate ledger and stay in the browser that recorded them. |
 
 ## Technical requirements
 
@@ -61,4 +61,4 @@ You can also ask “Did I spend more this month than last month?” The chat com
 
 ## Sample data
 
-[sample-transactions.json](web/sample-transactions.json) contains US-dollar demo amounts and entries from November 2025 and September through November 2026. The entries were curated from the open-source synthetic generator, with dates and categories arranged for the demo and amounts scaled to illustrative USD values. [Upstream source](https://github.com/esaipavan/synthetic-finance-data/tree/b62a4ca4253d0595bff51a810db3e45357bcb597) · [MIT license](web/sample-data-license.txt)
+[sample-transactions.json](web/sample-transactions.json) contains 149 USD demo entries from November 2025 and every month from January through November 2026. The added months include recurring income and bills, along with expenses such as groceries, transport, entertainment, and healthcare. The entries were curated from the open-source synthetic generator, with dates and categories arranged for the demo and amounts scaled to illustrative USD values. [Upstream source](https://github.com/esaipavan/synthetic-finance-data/tree/b62a4ca4253d0595bff51a810db3e45357bcb597) · [MIT license](web/sample-data-license.txt)
