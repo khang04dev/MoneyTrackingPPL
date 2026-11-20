@@ -42,7 +42,13 @@ function readPeriod(context, selectedMonth, today) {
     const namedDay = named.DAY()?.getText();
     return namedDay ? dateKey(namedYear, namedMonth, Number(namedDay)) : monthKey(namedYear, namedMonth);
   }
-  return (context.ISO_DATE() ?? context.ISO_MONTH() ?? context.YEAR()).getText();
+  const numeric = context.ISO_DATE() ?? context.ISO_MONTH();
+  if (!numeric) return context.YEAR().getText();
+
+  const [inputYear, inputMonth, inputDay] = numeric.getText().split('-').map(Number);
+  return inputDay === undefined
+    ? monthKey(inputYear, inputMonth)
+    : dateKey(inputYear, inputMonth, inputDay);
 }
 
 export function parseQuestion(input, selectedMonth = '', today = new Date()) {

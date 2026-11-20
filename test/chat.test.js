@@ -38,6 +38,16 @@ test('spending uses one day, a month, a year, and a category', () => {
     'You spent $375.20 on food & drink in November 2026.');
 });
 
+test('numeric dates and months accept single-digit components', () => {
+  const november9 = ask('How much did I spend on 2026-11-9?');
+  assert.equal(november9.text, 'You spent $81.70 on Nov 9, 2026.');
+  assert.deepEqual(november9, ask('How much did I spend on 2026-11-09?'));
+  assert.equal(parseQuestion('Spending on 2026-9-7').prefix, '2026-09-07');
+  assert.equal(ask('Spending in 2026-9').text, 'You spent $1,422.30 in September 2026.');
+  assert.equal(parseQuestion('Spending on 2024-2-29').prefix, '2024-02-29');
+  assert.match(ask('Spending on 2026-2-29').text, /isn’t on the calendar/);
+});
+
 test('savings and category ranking use the dashboard’s default period', () => {
   assert.equal(ask('How much did I save?').text, 'Your net savings in November 2026 were $2,589.55.');
   assert.equal(ask('What did I spend the most on?').text,

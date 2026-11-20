@@ -52,7 +52,7 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 | How much did I save in November 2026? | $2,589.55 |
 | What did I spend the most on in November 2026? | Housing at $900.00 |
 
-Questions without a period use the dashboard selection. A month or named date without a year uses the selected month’s year, or the current year if **All dates** is selected. The chat accepts ISO dates and periods and phrases such as **today**, **yesterday**, **this month**, **last year**, and **all time**.
+Questions without a period use the dashboard selection. A month or named date without a year uses the selected month’s year, or the current year if **All dates** is selected. The chat accepts year-first dates such as `2026-11-9` and `2026-11-09`, months such as `2026-9` and `2026-09`, and phrases such as **today**, **yesterday**, **this month**, **last year**, and **all time**.
 
 ## Sample data
 

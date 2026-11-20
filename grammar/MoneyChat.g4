@@ -62,8 +62,9 @@ MONTH
   | 'jun' 'e'? | 'jul' 'y'? | 'aug' 'ust'? | ('sep' | 'sept' | 'september')
   | 'oct' 'ober'? | 'nov' 'ember'? | 'dec' 'ember'?
   ;
-ISO_DATE : D D D D '-' D D '-' D D ;
-ISO_MONTH : D D D D '-' D D ;
+// Use ISO date order and allow single-digit month and day components.
+ISO_DATE : ISO_MONTH '-' DAY ;
+ISO_MONTH : YEAR '-' DAY ;
 YEAR : D D D D ;
 DAY : D D? ;
 ORDINAL : 'st' | 'nd' | 'rd' | 'th' ;
