@@ -30,8 +30,8 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 | See totals | Show recorded income, spending, and net savings for the selected period. Net savings equals income minus expenses and can be negative. |
 | See spending categories | Group expenses by category and show each category’s amount and share of total spending. |
 | Ask a spending question | Return the expense total for a specific day, month, or year, with an optional category. |
-| Ask a savings question | Return net savings for the requested period and show the income and expenses behind it. |
-| Ask for the top spending category | Rank categories by total expenses during the requested period. Report a tie when multiple categories share the highest total. |
+| Ask a savings question | Return net savings for the requested period, or all dates when the question has no period. Show the income and expenses behind it. |
+| Ask for the top spending category | Rank categories by total expenses during the requested period, or across all dates when the question has no period. Report a tie when multiple categories share the highest total. |
 | Compare monthly spending | Show the recorded expense totals for two calendar months and how much higher or lower the first total was. |
 | Inspect matching transactions | Open the entries used for a chat answer. A comparison lists the expense entries separately for each month. |
 | Handle unsupported questions | Show an example when the grammar cannot read a question. Explain when a date is invalid or the period has no matching entries. |
@@ -51,11 +51,13 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 | How much did I spend in October 2026? | $1,415.75 |
 | How much did I spend in 2025? | $1,404.95 |
 | How much did I spend on food in November 2026? | $375.20 |
+| How much did I save? | $26,704.00 across all dates |
 | How much did I save in November 2026? | $2,589.55 |
+| What did I spend the most on? | Housing at $10,800.00 across all dates |
 | What did I spend the most on in November 2026? | Housing at $900.00 |
 | Compare November 2026 to October 2026 | $1,661.95 versus $1,415.75, or $246.20 more in November |
 
-Questions without a period use the dashboard selection. A month or named date without a year uses the selected month’s year, or the current year if **All dates** is selected. The chat accepts year-first dates such as `2026-11-9` and `2026-11-09`, months such as `2026-9` and `2026-09`, and phrases such as **today**, **yesterday**, **this month**, **last year**, and **all time**.
+Spending totals without a period use the dashboard selection. Savings and top-category questions without a period use all dates in the active ledger. A month or named date without a year uses the selected month’s year, or the current year if **All dates** is selected. The chat accepts year-first dates such as `2026-11-9` and `2026-11-09`, months such as `2026-9` and `2026-09`, and phrases such as **today**, **yesterday**, **this month**, **last year**, and **all time**.
 
 You can also ask “Did I spend more this month than last month?” The chat compares recorded calendar-month totals, so the current month’s total reflects entries so far. A comparison such as “Compare October and November 2025” applies the stated year to both named months. Select **View matching transactions** under an answer to inspect the entries it used.
 

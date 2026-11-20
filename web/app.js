@@ -202,7 +202,9 @@ function renderChatContext() {
     return button;
   });
   $('chat-examples').replaceChildren(...buttons);
-  $('chat-note').textContent = period ? `Default period · ${displayMonth(period)}` : 'Default period · All dates';
+  $('chat-note').textContent = period
+    ? `Spending totals default to ${displayMonth(period)}. Savings and top categories default to all dates.`
+    : 'Questions without a date use all dates.';
 }
 
 function render() {

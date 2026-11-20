@@ -16,7 +16,6 @@ const categoryAliases = new Map([
 ]);
 
 function readPeriod(context, selectedMonth, today, yearHint) {
-  if (!context) return selectedMonth;
   const current = localDateKey(today);
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
@@ -85,7 +84,9 @@ export function parseQuestion(input, selectedMonth = '', today = new Date()) {
   const spending = tree.spending();
   const savings = tree.savings();
   const query = spending ?? savings ?? tree.topSpending();
-  const prefix = readPeriod(query.period(), selectedMonth, today);
+  const requestedPeriod = query.period();
+  const defaultPeriod = spending ? selectedMonth : '';
+  const prefix = requestedPeriod ? readPeriod(requestedPeriod, selectedMonth, today) : defaultPeriod;
   if (prefix && !validDate(
     prefix.length === 4 ? `${prefix}-01-01` : prefix.length === 7 ? `${prefix}-01` : prefix,
   )) {

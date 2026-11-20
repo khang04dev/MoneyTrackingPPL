@@ -59,8 +59,11 @@ test('matching transactions are exactly the entries used for each answer', () =>
   const expenses = november.filter((entry) => entry.type === 'expense');
   assert.deepEqual(ask('How much did I spend on food?').matches[0].entries,
     expenses.filter((entry) => entry.category === 'Food & drink'));
-  assert.deepEqual(ask('How much did I save?').matches[0].entries, november);
-  assert.deepEqual(ask('What did I spend the most on?').matches[0].entries, expenses);
+  assert.deepEqual(ask('How much did I save?').matches[0].entries, sample);
+  assert.deepEqual(ask('What did I spend the most on?').matches[0].entries,
+    sample.filter((entry) => entry.type === 'expense'));
+  assert.deepEqual(ask('How much did I save in November 2026?').matches[0].entries, november);
+  assert.deepEqual(ask('What did I spend the most on in November 2026?').matches[0].entries, expenses);
   assert.deepEqual(ask('How much did I spend on 2026-11-22?').matches[0].entries, []);
 });
 
@@ -106,11 +109,17 @@ test('monthly comparisons use an explicit year for a month with no year', () => 
     ['2026-11', '2025-11']);
 });
 
-test('savings and category ranking use the dashboard’s default period', () => {
-  assert.equal(ask('How much did I save?').text, 'Your net savings in November 2026 were $2,589.55.');
+test('undated savings and top categories use all dates, and spending still uses the selected month', () => {
+  assert.equal(ask('How much did I save?').text, 'Your net savings across all dates were $26,704.00.');
+  assert.deepEqual(ask('How much did I save?', '2026-03'), ask('How much did I save all time?'));
   assert.equal(ask('What did I spend the most on?').text,
+    'Housing was your highest spending category across all dates at $10,800.00.');
+  assert.deepEqual(ask('What did I spend the most on?', '2026-03'), ask('What did I spend the most on all time?'));
+  assert.equal(ask('How much did I save in November 2026?').text,
+    'Your net savings in November 2026 were $2,589.55.');
+  assert.equal(ask('What did I spend the most on in November 2026?').text,
     'Housing was your highest spending category in November 2026 at $900.00.');
-  assert.match(ask('What is my net savings?', '').text, /across all dates/);
+  assert.equal(ask('How much did I spend?').text, 'You spent $1,661.95 in November 2026.');
 });
 
 test('empty dates, negative savings, and ties have distinct answers', () => {
