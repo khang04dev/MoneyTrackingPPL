@@ -1,6 +1,8 @@
 # Pocket Ledger
 
-Pocket Ledger is a personal money tracker with a rule-based chat. It starts with 149 fictional transactions. Switch the **Active ledger** to **My ledger** to start recording your own.
+Pocket Ledger is a desktop web money tracker with a local SQLite database and a rule-based ANTLR chat. It starts with 149 fictional transactions. Switch the **Active ledger** to **My ledger** to start recording your own. Entries, calculations, and chat work offline after the first successful load. No mobile app is included.
+
+**Data & sync** contains JSON backups, CSV exports, automatic local checkpoints, deleted-entry recovery, retained edit history, and optional Google account connection. Google-connected synchronization requires a Firebase project and a separately hosted Go/PostgreSQL service; the checked-in configuration deliberately starts in local-only mode. [Set up sync](docs/setup.md) · [Architecture](docs/architecture.md) · [Protocol](protocol/README.md) · [Recovery](docs/recovery.md).
 
 ## Run locally
 
@@ -11,15 +13,29 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [the local app](http://127.0.0.1:5173). Run `npm.cmd test` for the grammar and calculation tests, or `npm.cmd run build` to prepare a static site in `dist/`. On macOS or Linux, use `npm` in place of `npm.cmd`.
+Open [the local app](http://127.0.0.1:5173). Run `npm.cmd test` for grammar, calculation, SQLite, migration, merge, and sync-transport tests, or `npm.cmd run build` to prepare the static app in `dist/`. On macOS or Linux, use `npm` in place of `npm.cmd`. The development server serves a built snapshot: rerun `npm.cmd run build` after changing source and reload the page to pick up its new service worker.
 
-The lexer and parser are checked in. Java is needed only when you change the grammar and want to regenerate them. Install Java 11 or later, place [the ANTLR 4.13.2 JAR](https://www.antlr.org/download.html) at `.tools/antlr-4.13.2-complete.jar` (or set `MONEY_CHAT_ANTLR_JAR` to its path), and run `npm.cmd run grammar`.
+The generated lexer and parser are checked in under `web/generated/`. Java is needed only when you change the grammar and want to regenerate them. Install Java 11 or later, place [the ANTLR 4.13.2 JAR](https://www.antlr.org/download.html) at `.tools/antlr-4.13.2-complete.jar` (or set `MONEY_CHAT_ANTLR_JAR` to its path), and run `npm.cmd run grammar`. The script generates the lexer first, then the parser using the lexer's token vocabulary. Edit the `.g4` sources rather than the generated JavaScript.
 
-## Build plan
+## Verification
 
-1. Set up a small sample ledger and transaction entry form.
-2. Build a dashboard that summarizes income, spending, and savings and groups expenses by category.
-3. Generate an ANTLR4 parser from the grammar, connect parsed questions to the ledger, and verify the answers against the sample.
+```powershell
+npm.cmd test
+npx.cmd playwright install chromium firefox webkit
+npm.cmd run test:browser
+go test ./...
+```
+
+The Windows browser suite covers Chromium, installed Microsoft Edge, and Firefox. On macOS/Linux it also includes WebKit with persistent profiles (ephemeral WebKit contexts do not support OPFS). Windows WebKit exposes OPFS but its SyncAccessHandle backend fails, so it is excluded there. Use `npm.cmd run test:browser -- --project=chromium` to run just Chromium. Real Safari on macOS still needs verification before claiming Safari support.
+
+For the PostgreSQL concurrency, cursor, checkpoint, retry, and ownership tests, point `TEST_DATABASE_URL` at a **disposable** database. These tests create their own randomly named owners and remove those owners after each run:
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgres://user:password@127.0.0.1:5432/pocket_ledger_test?sslmode=disable'
+go test ./... -count=1
+```
+
+Go 1.26 or newer is required for the sync server. Java is only needed to regenerate the ANTLR parser. The web app needs no Go process, Firebase credentials, or database server for local use.
 
 ## Functional requirements
 
@@ -35,13 +51,54 @@ The lexer and parser are checked in. Java is needed only when you change the gra
 | Compare monthly spending | Show the recorded expense totals for two calendar months and how much higher or lower the first total was. |
 | Inspect matching transactions | Open the entries used for a chat answer. A comparison lists the expense entries separately for each month. |
 | Handle unsupported questions | Show an example when the grammar cannot read a question. Explain when a date is invalid or the period has no matching entries. |
-| Start with sample data | Load 149 fictional entries in a dedicated sample ledger. Personal entries use a separate ledger and stay in the browser that recorded them. |
+| Start with sample data | Load 149 fictional entries in a separate sample ledger. Sample data never uploads. Personal data stays local until explicitly copied into a Google ledger. |
 
 ## Technical requirements
 
-- The browser runs JavaScript and the ANTLR4 runtime. [MoneyChat.g4](grammar/MoneyChat.g4) defines the English question patterns. The generated lexer and parser identify the question and date, and the ledger code calculates the answer.
+- The browser runs JavaScript and the ANTLR4 runtime. [MoneyChatLexer.g4](grammar/MoneyChatLexer.g4) defines tokens and [MoneyChatParser.g4](grammar/MoneyChatParser.g4) defines the supported English question patterns. AST construction, semantic analysis, evaluation, and response formatting run as separate stages described below.
 - Amounts are stored in integer cents. Dates are stored as `YYYY-MM-DD`. Relative dates use the browser’s local calendar.
-- Transactions are stored in browser local storage, scoped to the site address and browser profile. Clearing site data removes saved entries. The app uses browser-side calculations and requires no database or AI API key.
+- Transactions are stored in SQLite WASM in a dedicated worker, persisted to the browser's origin-private file system using the OPFS SAH pool VFS. One tab owns the database at a time. Other tabs show a retry message. No in-memory fallback pretends to save records.
+- Existing `localStorage` ledgers migrate atomically once. Original values stay untouched as a recovery source. Malformed records stop migration with a visible error.
+- Dashboard totals and ANTLR chat query the same local engine. The service worker caches every app module, including the parser, runtime, and SQLite WASM, for offline restart.
+- Clearing browser site data removes the local database, checkpoints, and cached app. Export backups. Device-only data is not uploaded automatically, and Google login does not encrypt local or remote ledger data.
+- Personal ledgers support up to 100,000 records (including deletion markers); each amount is at most 999,999,999 cents. Totals remain within JavaScript's safe integer range. USD is the only supported currency.
+
+## Chat language pipeline
+
+```text
+Question -> Lexer -> Tokens -> Parser -> Parse tree -> AST
+         -> Semantic analysis -> Validated query -> Evaluation -> Formatted answer
+```
+
+| Component | Responsibility |
+| --- | --- |
+| [MoneyChatLexer.g4](grammar/MoneyChatLexer.g4) | Recognize keywords, categories, months, numeric dates, and punctuation. Keywords have explicit token names. |
+| [MoneyChatParser.g4](grammar/MoneyChatParser.g4) | Combine tokens into spending, savings, top-category, and comparison questions using `tokenVocab=MoneyChatLexer`. |
+| [parser.js](web/parser.js) | Normalize input, run the generated lexer and parser, and report lexical or syntax errors. |
+| [ast.js](web/ast.js) | Turn a successful parse tree into plain AST nodes, retaining omitted years, relative periods, and category aliases. No calendar resolution or ledger access occurs here. |
+| [semantic.js](web/semantic.js) | Resolve periods against the selected month and local calendar, normalize categories, reject impossible dates, and enforce comparison constraints. Return a validated query or an error. |
+| [evaluator.js](web/evaluator.js) | Execute a validated query against transactions, calculate totals in cents, identify tied top categories, and return the entries used. It produces data without response text. |
+| [chat.js](web/chat.js) | Connect the stages and format the result for the chat UI. The existing `parseQuestion()` and `answerQuestion()` APIs remain available. |
+
+For example, `Spending on groceries in November` becomes this unresolved AST:
+
+```js
+{
+  type: 'SpendingQuery',
+  period: { type: 'NamedPeriod', month: 'november', year: null, day: null },
+  category: { type: 'CategoryFilter', name: 'groceries' }
+}
+```
+
+With November 2026 selected, semantic analysis resolves it to:
+
+```js
+{ intent: 'spending', prefix: '2026-11', category: 'Food & drink' }
+```
+
+AST roots are `SpendingQuery`, `SavingsQuery`, `TopSpendingQuery`, and `ComparisonQuery`. A comparison has two `periods`; other roots have a nullable `period`, and a spending query also has a nullable `category`. Period nodes are `NamedPeriod`, `DatePeriod`, `MonthPeriod`, `YearPeriod`, or `RelativePeriod`. Relative values retain the grammar spelling, such as `lastmonth`, until semantic analysis resolves them. A syntactically valid date such as February 29, 2026 can appear in the AST and is rejected by semantic analysis before evaluation.
+
+`npm.cmd test` runs the end-to-end chat regressions plus tests of tokenization, AST construction, semantic validation, and evaluation boundaries.
 
 ## Example questions
 

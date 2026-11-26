@@ -4,3 +4,10 @@ dist/
 *.local
 web/generated/*.interp
 web/generated/*.tokens
+web/config.local.json
+test-results/
+playwright-report/
+*.exe
+.env
+backups/
+secrets/

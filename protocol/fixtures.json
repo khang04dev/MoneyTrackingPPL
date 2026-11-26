@@ -1,0 +1,34 @@
+{
+  "now": 1700000000000,
+  "base": {
+    "protocol": 1,
+    "id": "operation-1",
+    "ledgerId": "main",
+    "deviceId": "00000000-0000-4000-8000-000000000001",
+    "recordId": "record-1",
+    "clock": "001700000000000:000000:00000000-0000-4000-8000-000000000001",
+    "kind": "put",
+    "fields": {"amountCents": 1250, "date": "2026-11-27", "description": "Lunch", "classification": {"type": "expense", "category": "Food & drink"}},
+    "restores": []
+  },
+  "cases": [
+    {"name": "complete creation", "valid": true, "patch": {}},
+    {"name": "independent description", "valid": true, "patch": {"fields": {"description": "Updated lunch"}}},
+    {"name": "maximum integer cents", "valid": true, "patch": {"fields": {"amountCents": 999999999}}},
+    {"name": "zero amount", "valid": false, "patch": {"fields": {"amountCents": 0}}},
+    {"name": "fractional cents", "valid": false, "patch": {"fields": {"amountCents": 1.01}}},
+    {"name": "overflowing amount", "valid": false, "patch": {"fields": {"amountCents": 1000000000}}},
+    {"name": "invalid leap date", "valid": false, "patch": {"fields": {"date": "2026-02-29"}}},
+    {"name": "valid leap date", "valid": true, "patch": {"fields": {"date": "2024-02-29"}}},
+    {"name": "year zero", "valid": false, "patch": {"fields": {"date": "0000-01-01"}}},
+    {"name": "future clock", "valid": false, "patch": {"clock": "001700000300001:000000:00000000-0000-4000-8000-000000000001"}},
+    {"name": "wrong clock device", "valid": false, "patch": {"deviceId": "00000000-0000-4000-8000-000000000002"}},
+    {"name": "classification must stay grouped", "valid": false, "patch": {"fields": {"classification": {"type": "income", "category": "Food & drink"}}}},
+    {"name": "empty edit", "valid": false, "patch": {"fields": {}}},
+    {"name": "unknown field", "valid": false, "patch": {"fields": {"balance": 10}}},
+    {"name": "delete", "valid": true, "patch": {"kind": "delete", "fields": {}}},
+    {"name": "delete with edit", "valid": false, "patch": {"kind": "delete"}},
+    {"name": "restore observed deletion", "valid": true, "patch": {"kind": "restore", "fields": {}, "restores": ["deletion-1"]}},
+    {"name": "put cannot restore", "valid": false, "patch": {"restores": ["deletion-1"]}}
+  ]
+}

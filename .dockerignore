@@ -1,0 +1,9 @@
+.git
+.tools
+node_modules
+dist
+test-results
+secrets
+backups
+.env
+web/config.local.json

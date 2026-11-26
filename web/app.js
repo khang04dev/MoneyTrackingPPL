@@ -1,8 +1,12 @@
 import {
   amountInCents, categoryInfo, displayDate, displayMonth, expenseCategories, incomeCategories,
-  localDateKey, money, previousMonthKey, summarize, validDate,
+  localDateKey, money, previousMonthKey, validDate,
 } from './ledger.js';
 import { expandSampleLedger } from './sample-ledger.js';
+import { LedgerClient } from './db/client.js';
+import { GoogleAccount } from './auth/google.js';
+import { SyncClient } from './sync/client.js';
+import { setupDataPanel } from './ui/data-panel.js';
 
 const $ = (id) => document.getElementById(id);
 const periodSelect = $('period');
@@ -28,17 +32,20 @@ function readStorage(key) {
   }
 }
 
-function readTransactions(mode) {
-  const saved = readStorage(ledgerKey(mode));
-  if (Array.isArray(saved)) return saved;
-  return mode === 'sample' ? expandSampleLedger(readStorage(legacySampleKey)) : [];
-}
-
 let mode = readStorage(preferencesKey) === 'personal' ? 'personal' : 'sample';
-let transactions = readTransactions(mode);
+let transactions = [];
+let personalId = 'personal';
+let ready = false;
+let ledgerComplete = true;
+let sync;
+const database = new LedgerClient();
+const activeId = () => mode === 'sample' ? 'sample' : personalId;
+const config = await fetch(new URL('./config.json', import.meta.url)).then((response) => response.json()).catch(() => ({ syncUrl: '', firebase: null }));
+const account = new GoogleAccount(config);
 let period = '';
 let view = 'overview';
 let editingId = null;
+let editingBaseline = null;
 let noticeTimer;
 
 function icon(name) {
@@ -86,8 +93,17 @@ function countLabel(count, singular, plural) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function renderOverview() {
-  const summary = summarize(transactions, period);
+async function renderOverview() {
+  if (!ledgerComplete) {
+    for (const id of ['income-total','spending-total','savings-total','chart-total']) $(id).textContent = '—';
+    $('income-note').textContent = 'Initial download incomplete'; $('spending-note').textContent = 'Connect to finish downloading';
+    $('breakdown-content').hidden = true; $('breakdown-empty').hidden = false;
+    $('breakdown-empty').textContent = 'Your complete ledger is still downloading.'; return;
+  }
+  $('breakdown-empty').textContent = 'No expenses in this period.';
+  const id = activeId(); const selectedPeriod = period;
+  const summary = await database.call('summary', id, selectedPeriod);
+  if (id !== activeId() || selectedPeriod !== period || view !== 'overview') return;
   $('income-total').textContent = money(summary.income);
   $('spending-total').textContent = money(summary.spending);
   $('savings-total').textContent = money(summary.savings);
@@ -154,9 +170,10 @@ function renderTransactions() {
   $('transactions-empty').textContent = type === 'all' ? 'No transactions in this period.' :
     `No ${type === 'income' ? 'income entries' : 'expenses'} in this period.`;
   $('transactions-empty').hidden = !!rows.length;
+  if (!ledgerComplete) { $('transactions-empty').textContent = 'Connect to finish downloading your complete ledger.'; $('transactions-empty').hidden = false; }
   const body = $('transaction-rows');
   body.replaceChildren();
-  const visibleRows = overview ? rows.slice(0, 5) : rows;
+  const visibleRows = !ledgerComplete ? [] : overview ? rows.slice(0, 5) : rows;
   for (const entry of visibleRows) {
     body.append(transactionRow(entry, { editable: true, shortDate: !!period }));
   }
@@ -208,7 +225,7 @@ function renderChatContext() {
 }
 
 function render() {
-  if (view === 'overview') renderOverview();
+  if (view === 'overview') renderOverview().catch((error) => showNotice(error.message));
   renderTransactions();
   renderChatContext();
 }
@@ -252,10 +269,11 @@ function appendChatMessage(kind, answer) {
 }
 
 async function askQuestion(question) {
+  if (!ready || !ledgerComplete) { showNotice('Finish the initial ledger download before asking questions.'); return; }
   const input = question.trim();
   if (!input) return;
 
-  const entries = transactions;
+  const ledgerId = activeId();
   const selectedMonth = period;
   const askedAt = new Date();
   appendChatMessage('user', { text: input });
@@ -265,8 +283,7 @@ async function askQuestion(question) {
 
   let answer;
   try {
-    const { answerQuestion } = await import('./chat.js');
-    answer = answerQuestion(input, entries, selectedMonth, askedAt);
+    answer = await database.call('answer', ledgerId, input, selectedMonth, askedAt.toISOString());
   } catch (error) {
     console.error('Ledger chat failed to answer.', error);
     answer = { text: 'I couldn’t answer that question. Refresh the page and try again.' };
@@ -297,6 +314,7 @@ function openTransaction(entry) {
   transactionForm.reset();
   $('transaction-error').hidden = true;
   editingId = entry?.id ?? null;
+  editingBaseline = entry ? structuredClone(entry) : null;
   $('delete-transaction').hidden = !entry;
   $('dialog-title').textContent = entry ? 'Edit transaction' : 'Add transaction';
   $('dialog-ledger').textContent = modes[mode];
@@ -314,20 +332,34 @@ function showFormError(message) {
   $('transaction-error').hidden = false;
 }
 
-function commitTransactions(next, message, date) {
+async function refreshLedger() {
+  const id = activeId();
+  const [entries, status] = await Promise.all([database.call('listTransactions', id), database.call('status', id)]);
+  if (id !== activeId()) return;
+  transactions = entries;
+  ledgerComplete = !status.owner || !!status.ready;
+  questionInput.disabled = !ledgerComplete;
+  $('chat-form').querySelector('[type="submit"]').disabled = !ledgerComplete;
+  syncPeriods(); render();
+  if (mode === 'personal') modeSelect.querySelector('[value="personal"]').textContent = status.name;
+  $('pending-status').textContent = id === 'sample' ? 'Demo entries are separate from your money.' :
+    `${status.pending} ${status.owner ? 'pending upload' : 'saved local changes'} · ${countLabel(entries.length, 'transaction', 'transactions')}`;
+}
+
+async function commitTransaction(method, args, message, date) {
+  const submit = transactionForm.querySelector('[type="submit"]');
+  submit.disabled = true;
   try {
-    localStorage.setItem(ledgerKey(mode), JSON.stringify(next));
-  } catch {
-    showFormError('The browser couldn’t save your changes. Check that local storage is available and try again.');
-    return;
-  }
-  transactions = next;
-  if (date && period) period = date.slice(0, 7);
-  if (date && typeSelect.value !== 'all') typeSelect.value = 'all';
-  transactionDialog.close();
-  syncPeriods();
-  render();
-  showNotice(message);
+    await database.call(method, activeId(), ...args);
+    if (date && period) period = date.slice(0, 7);
+    if (date && typeSelect.value !== 'all') typeSelect.value = 'all';
+    transactionDialog.close();
+    await refreshLedger();
+    sync.schedule();
+    database.call('checkpoint', activeId()).catch(() => showNotice('Saved successfully. A local checkpoint could not be created; export a backup.'));
+    showNotice(message);
+  } catch (error) { showFormError(error.message); }
+  finally { submit.disabled = false; }
 }
 
 transactionForm.addEventListener('submit', (event) => {
@@ -344,21 +376,15 @@ transactionForm.addEventListener('submit', (event) => {
     showFormError('Enter a description, a valid date, and a positive amount with up to two decimal places.');
     return;
   }
-  const latest = readTransactions(mode);
-  if (editingId && !latest.some(({ id }) => id === editingId)) {
-    showFormError('This transaction was removed in another tab. Close the form to refresh your view.');
-    return;
-  }
-  const next = editingId ? latest.map((previous) => previous.id === editingId ? entry : previous) : [...latest, entry];
-  commitTransactions(next, editingId ? 'Transaction updated.' : 'Transaction added.', entry.date);
+  commitTransaction('save', [entry, !!editingId, editingBaseline], editingId ? 'Transaction updated.' : 'Transaction added.', entry.date);
 });
 
 $('delete-transaction').addEventListener('click', () => {
   if (window.confirm('Delete this transaction?')) {
-    commitTransactions(readTransactions(mode).filter(({ id }) => id !== editingId), 'Transaction deleted.');
+    commitTransaction('remove', [editingId], 'Transaction deleted. You can restore it in Data & sync.');
   }
 });
-$('add-transaction').addEventListener('click', () => openTransaction());
+$('add-transaction').addEventListener('click', () => { if (ready) openTransaction(); });
 $('close-dialog').addEventListener('click', () => transactionDialog.close());
 $('cancel-dialog').addEventListener('click', () => transactionDialog.close());
 fields.type.addEventListener('change', () => updateFormCategories());
@@ -382,28 +408,67 @@ periodSelect.addEventListener('change', () => {
   render();
 });
 typeSelect.addEventListener('change', renderTransactions);
-modeSelect.addEventListener('change', () => {
+modeSelect.addEventListener('change', async () => {
   mode = modeSelect.value;
   try {
     localStorage.setItem(preferencesKey, JSON.stringify(mode));
   } catch {
     showNotice('This browser couldn’t remember your ledger selection.');
   }
-  transactions = readTransactions(mode);
+  try { await database.call('setMode', mode); await refreshLedger(); } catch (error) { showNotice(error.message); return; }
   typeSelect.value = 'all';
   syncPeriods(true);
   resetChat();
   render();
+  sync.select(activeId());
 });
 window.addEventListener('hashchange', updateView);
-window.addEventListener('storage', (event) => {
-  if (event.key === ledgerKey(mode) || event.key === null || (mode === 'sample' && event.key === legacySampleKey)) {
-    transactions = readTransactions(mode);
-    syncPeriods();
-    render();
-  }
-});
 
-modeSelect.value = mode;
-syncPeriods(true);
-updateView();
+async function selectPersonal(id) {
+  await database.call('selectPersonal', id);
+  personalId = id; mode = 'personal'; modeSelect.value = mode;
+  await refreshLedger(); syncPeriods(true); resetChat(); render(); sync.select(activeId());
+}
+
+async function start() {
+  $('add-transaction').disabled = true; modeSelect.disabled = true;
+  try {
+    // Never silently replace malformed legacy data with an empty ledger.
+    const legacy = (key) => {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const value = JSON.parse(raw);
+      if (!Array.isArray(value)) throw new Error('The old browser ledger is damaged. Its original data has been kept.');
+      return value;
+    };
+    let migration;
+    try { migration = { sample: legacy(ledgerKey('sample')) ?? expandSampleLedger(legacy(legacySampleKey)), personal: legacy(ledgerKey('personal')) ?? [], mode }; }
+    catch (error) { migration = { migrationError: error.message }; }
+    const initial = await database.call('initialize', migration);
+    mode = initial.mode; personalId = initial.personalId; modeSelect.value = mode;
+    sync = new SyncClient(database, account, config, async (id) => { if (id === activeId()) await refreshLedger(); });
+    sync.addEventListener('status', () => { $('sync-status').textContent = sync.message; });
+    setupDataPanel({ database, account, sync, config, activeId, selectPersonal, refreshLedger, showNotice });
+    await refreshLedger(); syncPeriods(true); resetChat(); updateView();
+    ready = true; $('add-transaction').disabled = false; modeSelect.disabled = false;
+    $('data-sync').disabled = false; $('startup-status').hidden = true;
+    sync.select(activeId());
+    account.addEventListener('change', () => sync.sync());
+    account.initialize().catch((error) => showNotice(`Google sign-in is unavailable: ${error.message}`));
+    database.call('checkpoint', activeId()).catch(() => {});
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./service-worker.js', { scope: './' }).then(async (registration) => {
+        if (!navigator.serviceWorker.controller) await navigator.serviceWorker.ready;
+        $('offline-status').textContent = 'Available offline after this page finishes saving';
+        const worker = registration.active;
+        if (worker) $('offline-status').textContent = 'Offline app is ready';
+      }).catch(() => { $('offline-status').textContent = 'Offline app cache unavailable · ledger is saved'; });
+    }
+  } catch (error) {
+    $('startup-status').replaceChildren(node('strong', '', 'Couldn’t open your local ledger'), node('p', '', error.message));
+    const retry = node('button', 'button secondary', 'Retry'); retry.type = 'button'; retry.addEventListener('click', () => location.reload());
+    $('startup-status').append(retry);
+    $('sync-status').textContent = 'Database unavailable';
+  }
+}
+start();
