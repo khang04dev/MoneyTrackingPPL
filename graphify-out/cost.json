@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "date": "2026-11-26T22:23:45.575405+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 57,
+      "semantic_token_usage_available": false
+    }
+  ],
+  "total_input_tokens": 0,
+  "total_output_tokens": 0,
+  "semantic_input_tokens": null,
+  "semantic_output_tokens": null,
+  "note": "Numeric counters cover measured external API calls only. Host-agent token usage is not exposed by collaboration tool results; no separate model API was called."
+}

@@ -1,0 +1,10 @@
+flowchart TD
+    UI[User submits a question in app.js] --> RPC[LedgerClient sends a worker request]
+    RPC --> ENGINE[LedgerEngine.answer reads active ledger entries]
+    DB[(Local SQLite stored in OPFS)] --> ENGINE
+    ENGINE --> PARSE[parseSyntax: ANTLR lexer and parser]
+    PARSE --> AST[buildAst: structured question]
+    AST --> SEM[analyzeQuery: resolve dates and category aliases]
+    SEM --> EVAL[evaluateQuery: calculate using integer cents]
+    EVAL --> FORMAT[answerQuestion: format text, detail, and matches]
+    FORMAT --> RETURN[Worker returns the result to the chat UI]
